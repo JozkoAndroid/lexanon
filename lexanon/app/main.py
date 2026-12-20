@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import multiprocessing
+import os
 import sys
 from pathlib import Path
 
@@ -40,7 +41,6 @@ def run() -> None:
     _mark_running()
     if sys.platform == "win32":
         # the web view only shows local pages; keep Edge WebView2 from background network activity
-        import os
         os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
                               "--disable-background-networking --disable-component-update --no-pings")
     import webview
@@ -52,7 +52,12 @@ def run() -> None:
     logging.basicConfig(filename=str(data_dir() / "lexanon.log"), level=logging.WARNING,
                         format="%(asctime)s %(levelname)s %(message)s")
     api = Api()
-    window = webview.create_window("Lexanon", url=str(ui_dir() / "index.html"), js_api=api,
+    port = os.environ.get("LEXANON_TEST_DEBUG_PORT", "")
+    if port.isdigit():   # set only by the Windows CI test that clicks through the real window
+        webview.settings["REMOTE_DEBUGGING_PORT"] = int(port)
+    # file:// URL on purpose: a plain path makes pywebview start a local web server, and over http the page
+    # would not use the pywebview bridge to the engine (app.js treats http as the dev harness)
+    window = webview.create_window("Lexanon", url=(ui_dir() / "index.html").as_uri(), js_api=api,
                                    width=1360, height=860, min_size=(1024, 680), background_color="#eef0f2")
     api._window = window
 
@@ -67,7 +72,7 @@ def run() -> None:
         window.dom.document.events.drop += DOMEventHandler(on_drop, True, True)
 
     window.events.loaded += on_loaded
-    # private_mode: no cookies/cache written by the web view; http_server off: files load from disk.
+    # private_mode: no cookies/cache written by the web view; no HTTP server: the page loads from disk.
     # On Windows only WebView2 can run this interface; without it pywebview would fall back to Internet Explorer.
     try:
         webview.start(private_mode=True, debug=False, gui="edgechromium" if sys.platform == "win32" else None)

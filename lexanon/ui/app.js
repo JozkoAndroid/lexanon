@@ -4,7 +4,8 @@
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const DEV = location.protocol === "http:" || location.protocol === "https:";
+// dev harness only: page served over http by the test server, outside WebView2 (the app loads it from file://)
+const DEV = (location.protocol === "http:" || location.protocol === "https:") && !(window.chrome && window.chrome.webview);
 const SVGNS = "http://www.w3.org/2000/svg";
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -134,6 +135,7 @@ function fmtSize(b) {
 }
 
 function localError(name, size) {   // same rules as Api.describe_paths, for files that arrive without a path
+  if (!S.info) return "Lexanon sa nespustil správne. Zatvorte ho a spustite znova.";
   const ext = extOf(name);
   if (ext === ".doc") return "Starý formát .doc: otvorte ho vo Worde a uložte ako .docx.";
   if (!(S.info?.formats || []).includes(ext)) return "Tento formát Lexanon nespracuje.";
@@ -147,7 +149,7 @@ function addPicked(list) {
     if (S.picked.some((p) => (p.path || p.name + "|" + p.size) === key)) continue;
     S.picked.push(f);
   }
-  setStartErr("");
+  if (S.info) setStartErr("");   // keep a start-up error visible
   renderPicked();
 }
 const addFiles = (files) => addPicked(files.map((f) => ({ name: f.name, size: f.size, file: f,

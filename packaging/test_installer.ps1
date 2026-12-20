@@ -1,5 +1,5 @@
 ﻿# Real install test on a clean Windows machine (run by .github/workflows/build-windows.yml):
-# install -> install again (update path) -> self-test of the installed app -> open the window
+# install -> install again (update path) -> self-test of the installed app -> click through the real window
 # -> uninstall, then check that nothing is left behind.
 $ErrorActionPreference = 'Stop'
 $setup = (Get-ChildItem dist\Lexanon-*-setup.exe | Select-Object -First 1).FullName
@@ -36,24 +36,13 @@ $p = Start-Process $exe -ArgumentList '--selftest', "$PWD\selftest-installed.jso
 Get-Content selftest-installed.json
 Check ($p.ExitCode -eq 0) 'installed app: self-test passed'
 
-# open the real window: it must start the WebView2 browser and hold the "running" mutex
-$p = Start-Process $exe -PassThru
-$web = $null
-for ($i = 0; $i -lt 60 -and -not $web; $i++) {
-    Start-Sleep -Seconds 1
-    $web = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object ParentProcessId -eq $p.Id
-}
-Check (-not $p.HasExited) 'window: Lexanon.exe still running'
-Check ($null -ne $web) 'window: WebView2 started inside Lexanon'
-$m = $null
-Check ([System.Threading.Mutex]::TryOpenExisting('LexanonRunning', [ref]$m)) 'window: "running" mutex present (setup/uninstall will ask to close Lexanon)'
-$m.Dispose()
+# the real window: interface connected to the engine, then add files -> Anonymizovať -> Uložiť (packaging/test_window.py)
+python packaging/test_window.py $exe
+Check ($LASTEXITCODE -eq 0) 'window: click-through of the installed app passed'
 Start-Sleep -Seconds 3
 $log = Join-Path $data 'lexanon.log'
 if (Test-Path $log) { Get-Content $log }
 Check (-not ((Test-Path $log) -and (Select-String -Path $log -Pattern 'Traceback|ERROR' -Quiet))) 'window: no errors in lexanon.log'
-taskkill /PID $p.Id /T /F | Out-Null
-Start-Sleep -Seconds 3
 Check (Test-Path $data) 'user data folder exists before uninstall'
 
 $u = (Get-ItemProperty $key).UninstallString.Trim('"')
