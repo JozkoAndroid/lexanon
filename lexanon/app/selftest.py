@@ -52,6 +52,8 @@ def _plain_text(data: bytes) -> str:
 
 
 def run(report: str) -> int:
+    import os
+    os.environ["LEXANON_WORKERS"] = "2"     # always exercise the worker processes, whatever the CPU count
     t0 = time.time()
     res: dict = {"ok": False, "steps": []}
     try:
@@ -83,10 +85,9 @@ def run(report: str) -> int:
         missing = [s for s in ("Ján Novák", "Mária Kováčová") if s not in found]
         if missing:
             raise RuntimeError(f"not detected: {missing}")
-        import os
         from ..formats.pool import STATS
         res["steps"].append({"ocr_pool": dict(STATS), "cpus": os.cpu_count()})
-        if STATS["fallback"] or ((os.cpu_count() or 1) >= 3 and not STATS["parallel"]):
+        if STATS["fallback"] or not STATS["parallel"]:
             raise RuntimeError("OCR worker processes did not run (see lexanon.log)")
         res["ok"] = True
     except Exception:

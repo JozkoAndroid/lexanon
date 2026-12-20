@@ -79,6 +79,9 @@ STATS = {"parallel": 0, "fallback": 0}     # read by the self-test of packaged b
 
 
 def workers_for(n_jobs: int) -> int:
+    forced = os.environ.get("LEXANON_WORKERS", "")   # only the self-test sets this (CI runners have 2 CPUs)
+    if forced.isdigit():
+        return max(1, min(n_jobs, int(forced)))
     cpus = os.cpu_count() or 1
     return max(1, min(n_jobs, cpus - 1, 4))
 
