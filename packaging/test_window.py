@@ -18,6 +18,7 @@ import websocket                 # noqa: E402  (websocket-client)
 from lexanon.app.selftest import TEXT, _pdfs  # noqa: E402
 
 PORT = 9333
+sys.stdout.reconfigure(encoding="utf-8")   # Windows console default (cp1252) cannot print Slovak letters
 
 
 class Page:
