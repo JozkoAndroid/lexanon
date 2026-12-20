@@ -27,7 +27,7 @@ German and English.
 - Scans and photos depend on OCR quality: blurred or very small text may be misread.
 - Restored names stay in the basic form (nominative) even where the AI answer uses another grammatical case.
 
-## Install (pre Danielu)
+## Inštalácia
 
 1. Stiahnite `Lexanon-setup.exe` (GitHub, záložka Releases).
 2. Spustite ho. Windows môže zobraziť modré upozornenie: kliknite na **Ďalšie informácie** a potom na tlačidlo
