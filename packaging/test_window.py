@@ -55,11 +55,17 @@ def main() -> None:
             browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}")
             page = None
             for _ in range(30):
-                pages = [p for c in browser.contexts for p in c.pages if p.url.endswith("index.html")]
+                allp = [p for c in browser.contexts for p in c.pages]
+                pages = [p for p in allp if p.url.endswith("index.html")]
                 if pages:
                     page = pages[0]
                     break
                 time.sleep(1)
+            if page is None:      # show what the window has instead
+                print(urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json/list", timeout=5).read().decode())
+                for i, p in enumerate(allp):
+                    print("page", i, p.url, p.title())
+                    p.screenshot(path=f"window-{i}.png")
             ok(page is not None, "window: interface page open")
             errors = []
             page.on("console", lambda m: m.type == "error" and errors.append(m.text))

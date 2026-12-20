@@ -93,6 +93,7 @@ jobs:
           path: |
             *.log
             selftest*.json
+            window-*.png
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
