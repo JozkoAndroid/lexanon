@@ -25,6 +25,9 @@ PrivilegesRequired=admin
 WizardStyle=modern
 UninstallDisplayIcon={app}\Lexanon.exe
 UninstallDisplayName=Lexanon
+; Lexanon.exe holds this mutex while it runs: setup and uninstall ask to close it first
+AppMutex=LexanonRunning,Global\LexanonRunning
+CloseApplications=yes
 
 [Languages]
 Name: "sk"; MessagesFile: "compiler:Languages\Slovak.isl"
@@ -50,6 +53,10 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""L
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Lexanon (bez internetu)"" dir=in action=block program=""{app}\Lexanon.exe"" enable=yes"; Flags: runhidden
 Filename: "{app}\Lexanon.exe"; Description: "{cm:LaunchProgram,Lexanon}"; Flags: nowait postinstall skipifsilent
 
+[UninstallDelete]
+; anything Lexanon created in its program folder goes too (the folder must not be left behind)
+Type: filesandordirs; Name: "{app}"
+
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Lexanon (bez internetu)"""; Flags: runhidden; RunOnceId: "LexanonFirewall"
 
@@ -72,4 +79,21 @@ begin
     MsgBox('Lexanon potrebuje súčasť Microsoft Edge WebView2 Runtime, ktorá v tomto počítači zrejme chýba.' + #13#10#13#10 +
            'Stiahnite ju zadarmo zo stránky Microsoftu (vyhľadajte „WebView2 Runtime“), nainštalujte ju a potom spustite Lexanon.',
            mbInformation, MB_OK);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  d: String;
+begin
+  // settings, log and the encrypted restore keys live in %APPDATA%\Lexanon; the saved anonymized files stay
+  if CurUninstallStep = usPostUninstall then
+  begin
+    d := ExpandConstant('{userappdata}\Lexanon');
+    if DirExists(d) and (SuppressibleMsgBox(
+         'Odstrániť aj nastavenia Lexanonu a uložené kľúče na obnovu mien?' + #13#10#13#10 +
+         'Bez kľúčov už nebude možné vrátiť pôvodné mená do textov, ktoré Lexanon anonymizoval. ' +
+         'Anonymizované súbory, ktoré ste uložili, zostanú.',
+         mbConfirmation, MB_YESNO, IDYES) = IDYES) then
+      DelTree(d, True, True, True);
+  end;
 end;

@@ -29,18 +29,22 @@ German and English.
 
 ## Install (pre Danielu)
 
-1. Stiahnite `Lexanon-x.y.z-setup.exe` (GitHub, záložka Releases alebo Actions).
-2. Spustite ho. Windows môže zobraziť „Windows ochránil váš počítač“: kliknite na **Ďalšie informácie** a
-   **Spustiť aj tak** (inštalátor nie je podpísaný plateným certifikátom).
+1. Stiahnite `Lexanon-setup.exe` (GitHub, záložka Releases).
+2. Spustite ho. Windows môže zobraziť modré upozornenie: kliknite na **Ďalšie informácie** a potom na tlačidlo
+   **Spustiť** (inštalátor nie je podpísaný plateným certifikátom).
 3. Lexanon nájdete v ponuke Štart. Ak hlási chýbajúci WebView2, nainštalujte „Microsoft Edge WebView2 Runtime“
    zo stránky Microsoftu (na Windows 11 už býva súčasťou systému).
+4. Odinštalovanie: Nastavenia > Aplikácie > Nainštalované aplikácie > Lexanon > Odinštalovať. Odstráni program,
+   odkazy aj pravidlo brány firewall; na nastavenia a kľúče na obnovu sa opýta. Uložené anonymizované súbory zostanú.
 
 ## Build
 
 The installer is built by GitHub Actions (`.github/workflows/build-windows.yml`) on every push to `main` and on
 `v*` tags (tags also create a release). Steps: export the name model to ONNX, run all tests on Windows including
 the full anonymization test set, build with PyInstaller, run the packaged app's self-test
-(`Lexanon.exe --selftest report.json`), then build the installer with Inno Setup.
+(`Lexanon.exe --selftest report.json`), then build the installer with Inno Setup and test it for real
+(`packaging/test_installer.ps1`: install, update over it, self-test and window start of the installed app,
+uninstall, then check that program folder, shortcuts, firewall rules, the Installed apps entry and user data are gone).
 
 Local development (Python 3.13):
 

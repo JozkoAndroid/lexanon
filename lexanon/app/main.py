@@ -23,7 +23,21 @@ def _message(text: str) -> None:
         print(text, file=sys.stderr)
 
 
+_RUNNING = []   # handles of the "Lexanon is running" mutex, held until the process ends
+
+
+def _mark_running() -> None:
+    """Named mutex checked by the installer and uninstaller (Inno Setup AppMutex):
+    they ask to close Lexanon first instead of leaving files they could not replace or delete."""
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.kernel32.CreateMutexW.restype = ctypes.c_void_p
+        for name in ("LexanonRunning", "Global\\LexanonRunning"):
+            _RUNNING.append(ctypes.windll.kernel32.CreateMutexW(None, False, name))
+
+
 def run() -> None:
+    _mark_running()
     if sys.platform == "win32":
         # the web view only shows local pages; keep Edge WebView2 from background network activity
         import os

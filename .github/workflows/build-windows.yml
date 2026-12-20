@@ -82,6 +82,18 @@ jobs:
           & $iscc.FullName "/DAppVersion=$v" packaging\lexanon.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
           Get-FileHash dist\Lexanon-*-setup.exe -Algorithm SHA256 | Format-List
+      - name: Install, update, run and uninstall test
+        shell: pwsh
+        run: ./packaging/test_installer.ps1
+      - name: Installer logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-logs
+          path: |
+            *.log
+            selftest*.json
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: Lexanon-setup
@@ -93,5 +105,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # fixed file name, so .../releases/latest/download/Lexanon-setup.exe always gives the newest version
           $f = Get-ChildItem dist\Lexanon-*-setup.exe | Select-Object -First 1
-          gh release create "${{ github.ref_name }}" $f.FullName --title "Lexanon ${{ github.ref_name }}" --notes "Inštalátor pre Windows 10 a 11 (64-bit)."
+          Copy-Item $f.FullName dist\Lexanon-setup.exe
+          $hash = (Get-FileHash dist\Lexanon-setup.exe -Algorithm SHA256).Hash
+          $notes = @"
+          Inštalátor pre Windows 10 a 11 (64-bit).
+
+          1. Stiahnite súbor Lexanon-setup.exe a spustite ho.
+          2. Ak Windows zobrazí modré upozornenie, kliknite na „Ďalšie informácie“ a potom na tlačidlo Spustiť.
+          3. Odinštalovanie: Nastavenia > Aplikácie > Nainštalované aplikácie > Lexanon > Odinštalovať.
+
+          SHA-256: $hash
+          "@
+          gh release create "${{ github.ref_name }}" dist\Lexanon-setup.exe --title "Lexanon ${{ github.ref_name }}" --notes $notes
