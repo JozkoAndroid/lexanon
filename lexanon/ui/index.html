@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexanon</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar">
+    <span class="word" aria-label="Lexanon">lexanon</span>
+    <div class="file" id="hdrFile" hidden><b id="hdrName"></b><span id="hdrMeta"></span></div>
+    <div class="seg" role="group" aria-label="Zobrazenie dokumentu" id="viewSeg" hidden>
+      <button type="button" data-mode="result" aria-pressed="false">Výsledok</button>
+      <button type="button" data-mode="original" aria-pressed="true">Originál</button>
+    </div>
+    <div class="grow"></div>
+    <span class="local" title="Lexanon nepoužíva internet. Súbory neopúšťajú tento počítač."><i aria-hidden="true"></i>Spracované v tomto počítači</span>
+    <button type="button" class="ghost" id="btnRestore">Obnoviť mená</button>
+    <button type="button" class="ghost" id="btnSettings">Nastavenia</button>
+  </header>
+
+  <main id="main">
+    <!-- ============ START ============ -->
+    <section class="screen start" id="scrStart" aria-labelledby="startTitle">
+      <div class="start-col">
+        <h1 id="startTitle">Pripravte dokumenty pre AI</h1>
+        <p class="lead">Mená, adresy, rodné čísla a ďalšie osobné údaje sa nahradia označeniami. AI vidí, kto je kto, ale nie kto to je.</p>
+        <div class="sample" aria-hidden="true">
+          <p class="sample-in">Predávajúci: <span class="hl-p">Ján Novák</span>, nar. <span class="hl-n">12. 3. 1978</span>, bytom <span class="hl-a">Hlavná 12, Bratislava</span></p>
+          <p class="sample-out">Predávajúci: <span class="bar-l">OSOBA 1</span>, nar. <span class="bar-l">DÁTUM NARODENIA 1</span>, bytom <span class="bar-l">ADRESA 1</span></p>
+        </div>
+
+        <div class="drop" id="drop">
+          <p class="drop-t">Pretiahnite sem súbory</p>
+          <p class="drop-or">alebo</p>
+          <button type="button" class="btn-dark" id="btnPick">Vybrať súbory</button>
+          <p class="drop-f">PDF, Word (.docx), skeny a fotky (JPG, PNG, HEIC, TIFF)</p>
+          <input type="file" id="fileInput" multiple hidden accept=".pdf,.docx,.jpg,.jpeg,.png,.heic,.heif,.tif,.tiff,.webp,.bmp,.gif">
+        </div>
+
+        <ul class="picked" id="picked" aria-label="Vybrané súbory"></ul>
+
+        <div class="names">
+          <label for="names">Mená v tejto veci <span class="opt">nepovinné</span></label>
+          <input id="names" type="text" autocomplete="off" spellcheck="false" placeholder="napr. Ján Novák, Mária Kováčová">
+          <p class="hint">Nájdu sa aj v iných pádoch a bez diakritiky (Nováka, Novákovi, NOVAK). Hodí sa najmä pri skenoch.</p>
+        </div>
+        <p class="err" id="startErr" role="alert" hidden></p>
+        <button type="button" class="btn-primary" id="btnStart" disabled>Anonymizovať</button>
+      </div>
+    </section>
+
+    <!-- ============ WORKING ============ -->
+    <section class="screen work" id="scrWork" hidden aria-live="polite">
+      <div class="work-col">
+        <h1 id="workTitle">Spracúvam</h1>
+        <p class="work-msg" id="workMsg">Pripravujem</p>
+        <div class="prog" role="progressbar" aria-labelledby="workTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="prog">
+          <div class="prog-fill" id="progFill"><span id="progPct">0 %</span></div>
+        </div>
+        <p class="hint" id="workHint">Skeny a fotky trvajú dlhšie: text sa rozpoznáva priamo v tomto počítači.</p>
+      </div>
+    </section>
+
+    <!-- ============ REVIEW ============ -->
+    <section class="screen review" id="scrReview" hidden aria-labelledby="reviewTitle">
+      <h1 class="sr-only" id="reviewTitle">Kontrola nájdených údajov</h1>
+      <div class="viewer" id="viewer">
+        <nav class="tabs" id="tabs" aria-label="Súbory" hidden></nav>
+        <div class="warn" id="warn" hidden></div>
+        <div class="pages" id="pages" data-mode="original"></div>
+      </div>
+      <aside class="panel" aria-labelledby="panelTitle">
+        <div class="ph">
+          <h2 id="panelTitle">Nájdené údaje</h2>
+          <p id="panelSum"></p>
+        </div>
+        <div class="list" id="list">
+          <div id="checks"></div>
+          <div id="groups"></div>
+          <div class="empty" id="empty" hidden>
+            <p><b>Nenašli sa žiadne osobné údaje.</b></p>
+            <p>Prezrite si dokument. Ak v ňom niečo chýba, pridajte to nižšie.</p>
+          </div>
+          <details class="add" id="addBox">
+            <summary>Pridať údaj, ktorý chýba</summary>
+            <form id="addForm" novalidate>
+              <label for="addText">Text presne ako v dokumente</label>
+              <input id="addText" type="text" autocomplete="off" spellcheck="false" placeholder="napr. Kováčová">
+              <label for="addCat">Druh údaja</label>
+              <select id="addCat"></select>
+              <button type="submit" class="btn-line">Pridať a nájsť všade</button>
+              <p class="add-msg" id="addMsg" role="status"></p>
+            </form>
+          </details>
+        </div>
+        <div class="pf">
+          <button type="button" class="btn-primary" id="btnSave">Uložiť anonymizovanú kópiu</button>
+          <p id="saveNote"></p>
+          <button type="button" class="link" id="btnClose">Zavrieť túto vec</button>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ============ DONE ============ -->
+    <section class="screen done" id="scrDone" hidden aria-labelledby="doneTitle">
+      <div class="done-col">
+        <h1 id="doneTitle">Hotovo</h1>
+        <p class="lead" id="doneLead"></p>
+        <ul class="results" id="results"></ul>
+        <div class="restore-hint" id="restoreHint">
+          <p><b>Keď dostanete odpoveď z AI</b>, vložte ju do „Obnoviť mená“ a označenia ako OSOBA 1 sa nahradia skutočnými údajmi. Kľúč zostáva v tomto počítači.</p>
+          <button type="button" class="btn-line" id="btnDoneRestore">Obnoviť mená v odpovedi</button>
+        </div>
+        <div class="done-actions">
+          <button type="button" class="btn-line" id="btnBack">Späť na kontrolu</button>
+          <button type="button" class="btn-dark" id="btnNew">Nová vec</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RESTORE ============ -->
+    <section class="screen restore" id="scrRestore" hidden aria-labelledby="restTitle">
+      <div class="rest-head">
+        <div>
+          <h1 id="restTitle">Obnoviť mená v odpovedi AI</h1>
+          <p class="hint">Vložte text z AI. Označenia ako OSOBA 1 alebo [ADRESA 2] sa nahradia údajmi z vybranej veci. Nič sa neodosiela.</p>
+        </div>
+        <button type="button" class="btn-line" id="btnRestBack">Späť</button>
+      </div>
+      <div class="rest-key" id="restKey">
+        <label for="keySel">Vec</label>
+        <select id="keySel"></select>
+      </div>
+      <p class="empty-rest" id="restEmpty" hidden>Zatiaľ tu nie je žiadna vec. Kľúč vznikne, keď uložíte anonymizované súbory.</p>
+      <div class="rest-grid" id="restGrid">
+        <div class="rest-pane">
+          <label for="restIn">Odpoveď z AI</label>
+          <textarea id="restIn" spellcheck="false" placeholder="Sem vložte text (Ctrl+V)"></textarea>
+        </div>
+        <div class="rest-pane">
+          <div class="rest-out-h"><label for="restOut">S obnovenými menami</label><span id="restCount" role="status"></span></div>
+          <textarea id="restOut" readonly></textarea>
+          <button type="button" class="btn-dark" id="btnCopy" disabled>Kopírovať</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ SETTINGS ============ -->
+<dialog id="dlgSettings" aria-labelledby="setTitle">
+  <form method="dialog" id="setForm">
+    <h2 id="setTitle">Nastavenia</h2>
+    <fieldset>
+      <legend>Čo anonymizovať</legend>
+      <div class="cats" id="setCats"></div>
+    </fieldset>
+    <div class="set-row">
+      <label for="setKeep">Nikdy neanonymizovať</label>
+      <textarea id="setKeep" rows="3" spellcheck="false" placeholder="napr. vaše meno, názov kancelárie (jeden údaj na riadok)"></textarea>
+    </div>
+    <label class="chk"><input type="checkbox" id="setImages"> Odstrániť všetky obrázky (podpisy, pečiatky, logá)</label>
+    <fieldset>
+      <legend>Kam ukladať anonymizované súbory</legend>
+      <label class="chk"><input type="radio" name="outMode" value="beside" id="outBeside"> Vedľa pôvodného súboru</label>
+      <label class="chk"><input type="radio" name="outMode" value="folder" id="outFolder"> Do priečinka:</label>
+      <div class="folder-row"><span id="outDir" class="path">nevybraný</span><button type="button" class="btn-line sm" id="btnFolder">Zmeniť</button></div>
+    </fieldset>
+    <fieldset>
+      <legend>Kľúče na obnovenie mien</legend>
+      <p class="hint" id="keyInfo"></p>
+      <button type="button" class="btn-line sm" id="btnClearKeys">Vymazať všetky kľúče</button>
+    </fieldset>
+    <p class="err" id="setErr" role="alert" hidden></p>
+    <p class="about" id="about"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn-line" id="btnSetCancel">Zrušiť</button>
+      <button type="submit" class="btn-dark" id="btnSetSave" value="save">Uložiť nastavenia</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgConfirm" aria-labelledby="cfTitle">
+  <form method="dialog">
+    <h2 id="cfTitle"></h2>
+    <p id="cfText"></p>
+    <div class="dlg-actions">
+      <button type="submit" class="btn-line" value="no" id="cfNo">Zrušiť</button>
+      <button type="submit" class="btn-dark" value="yes" id="cfYes"></button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

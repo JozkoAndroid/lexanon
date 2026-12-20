@@ -1,0 +1,97 @@
+# Builds the Windows installer. Every step that could ship a broken app is a gate:
+# Windows tests (incl. the full anonymization test set) -> PyInstaller -> self-test of the packaged exe -> installer.
+name: Windows installer
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only used to attach the installer to a release when a v* tag is pushed
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  model:
+    name: Name model (ONNX export)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache exported model
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: models/ner
+          key: ner-${{ hashFiles('packaging/export_model.py', 'requirements-export.txt') }}
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.13"
+      - name: Export
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install -r requirements-export.txt
+          python packaging/export_model.py models/ner
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ner-model
+          path: models/ner
+          retention-days: 3
+
+  windows:
+    name: Build, test, package
+    needs: model
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ner-model
+          path: models/ner
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install
+        run: python -m pip install -r requirements-dev.txt
+      - name: OCR language data (pinned, hash-checked)
+        run: python packaging/fetch_tessdata.py
+      - name: Tests on Windows (unit + full test set)
+        run: python -m pytest -q
+      - name: Build app folder
+        run: python -m PyInstaller packaging/lexanon.spec --noconfirm --clean
+      - name: Self-test of the packaged app
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\Lexanon\Lexanon.exe -ArgumentList '--selftest', "$PWD\selftest.json" -Wait -PassThru
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { throw "packaged self-test failed" }
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe", "$env:ProgramFiles\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { throw "Inno Setup not found" }
+          $v = python -c "import lexanon; print(lexanon.__version__)"
+          & $iscc.FullName "/DAppVersion=$v" packaging\lexanon.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          Get-FileHash dist\Lexanon-*-setup.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lexanon-setup
+          path: dist/Lexanon-*-setup.exe
+          retention-days: 30
+      - name: Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $f = Get-ChildItem dist\Lexanon-*-setup.exe | Select-Object -First 1
+          gh release create "${{ github.ref_name }}" $f.FullName --title "Lexanon ${{ github.ref_name }}" --notes "Inštalátor pre Windows 10 a 11 (64-bit)."

@@ -1,0 +1,9 @@
+# Only for packaging/export_model.py (turns the NER model into ONNX). Not shipped with the app.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+transformers==5.27.1
+onnx==1.24.0
+onnxruntime==1.32.0
+huggingface_hub
+sentencepiece==0.2.3
+protobuf==7.37.1

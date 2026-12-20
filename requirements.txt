@@ -1,0 +1,13 @@
+# Runtime dependencies of Lexanon (everything runs offline on the PC).
+# PyMuPDF is pinned: in 2.x (MuPDF 1.28) text that follows a redaction is shifted by one glyph,
+# so punctuation slides under the black box. 1.27.2.3 places it correctly (see tests/test_pipeline.py).
+PyMuPDF==1.27.2.3
+lxml==6.2.1
+numpy==2.5.5
+onnxruntime==1.32.0
+# tokenizers 1.x changed its API; the NER code uses the 0.x API
+tokenizers==0.23.3
+pillow==13.0.0
+pillow-heif==1.9.0
+python-docx==1.2.0
+pywebview==6.2.1
